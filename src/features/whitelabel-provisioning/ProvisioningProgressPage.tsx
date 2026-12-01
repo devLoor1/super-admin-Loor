@@ -15,6 +15,7 @@ import {
   type ProvisioningStep,
 } from './provisioningApi'
 import { STEP_LABELS, STEP_STATUS_GLYPH } from './provisioningLabels'
+import { provisioningErrorView } from './provisioningErrorCopy'
 import { DeliveryPanel } from './ProvisioningDelivery'
 import { ReadinessPanel } from './ProvisioningReadiness'
 import { ProvisioningStatusBadge, ProvisioningStepBadge } from './ProvisioningUi'
@@ -148,11 +149,23 @@ function ProgressContent({ id }: { id: string }) {
           {live ? <span className={styles.refreshing} role="status">{refreshing ? 'Atualizando…' : 'Atualização automática ativa'}</span> : null}
         </div>
 
-        {record.errorMessage ? (
-          <p className={styles.submitError} role="alert">
-            {safeText(record.errorMessage)}
-            {record.errorCode ? <> <span className={styles.mono}>({record.errorCode})</span></> : null}
-          </p>
+        {record.errorMessage || record.errorCode ? (
+          <div className={styles.submitError} role="alert">
+            {(() => {
+              const view = provisioningErrorView(record.errorCode, record.errorMessage)
+              return (
+                <>
+                  <strong>{view.title}</strong>
+                  <p style={{ margin: '6px 0 0' }}>{safeText(view.description)}</p>
+                  {view.code ? (
+                    <p className={styles.muted} style={{ margin: '6px 0 0' }}>
+                      Código: <span className={styles.mono}>{view.code}</span>
+                    </p>
+                  ) : null}
+                </>
+              )
+            })()}
+          </div>
         ) : null}
 
         {pollError ? (
@@ -208,9 +221,9 @@ function StepRow({ step, current }: { step: ProvisioningStep; current: boolean }
           Tentativas: {step.attempts}
           {done ? ` · Concluída em ${done}` : ''}
         </p>
-        {step.lastErrorMessage ? (
+        {step.lastErrorMessage || step.lastErrorCode ? (
           <p className={`${styles.stepDetail} ${styles.stepError}`}>
-            {safeText(step.lastErrorMessage)}
+            {safeText(provisioningErrorView(step.lastErrorCode, step.lastErrorMessage).description)}
             {step.lastErrorCode ? <> <span className={styles.mono}>({step.lastErrorCode})</span></> : null}
           </p>
         ) : null}

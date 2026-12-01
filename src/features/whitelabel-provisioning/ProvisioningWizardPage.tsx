@@ -20,6 +20,7 @@ import {
   getProvisioningUrlConfig,
   nextBaseUrlAfterSlugChange,
 } from './provisioningApi'
+import { provisioningSubmitHint } from './provisioningErrorCopy'
 import {
   EMPTY_PROVISIONING_DRAFT,
   WIZARD_STEPS,
@@ -110,8 +111,14 @@ async function loadActiveWhitelabels(signal: AbortSignal) {
 
 function submitMessage(error: unknown) {
   if (error instanceof ApiError && error.kind === 'http') {
-    if (error.status === 409) return 'Já existe um Whitelabel ou implantação com este slug ou URL base. Revise os dados do cliente.'
-    if (error.status === 400 || error.status === 422) return 'O Control Plane recusou os dados informados. Revise os campos e tente novamente.'
+    const fromCode = provisioningSubmitHint(error.status, error.code)
+    if (fromCode) return fromCode
+    if (error.status === 409) {
+      return 'Já existe um Whitelabel ou implantação com este slug ou URL base. Revise os dados do cliente.'
+    }
+    if (error.status === 400 || error.status === 422) {
+      return 'O Control Plane recusou os dados informados. Revise os campos e tente novamente.'
+    }
     if (error.status === 403) return 'Seu perfil não tem permissão para iniciar implantações.'
   }
   return describeApiError(error, 'a implantação').description

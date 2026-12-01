@@ -5,11 +5,11 @@ import { SETTINGS_FIELDS } from './settingsWriteContract'
  * Studio navigation catalog: Ambiente → Página/Recurso → Editor → Preview.
  * Paths follow the audited frontends. No new settings contracts.
  *
- * Investor wallet prefix defaults to `/wallet` (VITE_WALLET_PREFIX). Shared FE
- * builds with `/` still resolve public `/oportunidades` and root wallet routes.
+ * Investor wallet prefix mirrors FE `VITE_WALLET_PREFIX` (default `/wallet`).
+ * Override via `VITE_INVESTOR_WALLET_PREFIX` when the deployed Investor FE uses `/`.
  *
- * Draft-only Investor routes (`/platform-preview/*`) are recorded for a future
- * real-draft preview — Salvo continues to use the live frontend.
+ * Draft-only Investor routes (`/platform-preview/*`) are catalogued for a future
+ * real-draft preview. Studio live iframe is always the saved frontend.
  */
 
 export type StudioEnvironmentId = FrontendEnvironment
@@ -45,8 +45,22 @@ export type StudioEnvironmentMenu = {
   resources: StudioResource[]
 }
 
-/** Default Investor wallet prefix matching shared-FE source default. */
-export const INVESTOR_WALLET_PREFIX = '/wallet'
+/** Normalize like Investor FE `walletPath.ts` (empty string = wallet at root). */
+function normalizeWalletPrefix(raw: string | undefined): string {
+  if (raw === undefined) return '/wallet'
+  const trimmed = raw.trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '')
+  if (!trimmed || trimmed === '/') return ''
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+}
+
+/**
+ * Investor wallet prefix for Studio deep-links.
+ * Prefer `VITE_INVESTOR_WALLET_PREFIX`, else `VITE_WALLET_PREFIX`, else `/wallet`.
+ */
+export const INVESTOR_WALLET_PREFIX = normalizeWalletPrefix(
+  (import.meta.env.VITE_INVESTOR_WALLET_PREFIX as string | undefined) ??
+    (import.meta.env.VITE_WALLET_PREFIX as string | undefined),
+)
 
 const featureCells = SETTINGS_FIELDS.filter((cell) => cell.startsWith('features.'))
 

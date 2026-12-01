@@ -62,9 +62,22 @@ assert(catalogSrc.includes("previewPath: '/'") && catalogSrc.includes("id: 'logi
 assert(catalogSrc.includes("previewPath: '/integracoes/pag'"), 'BUG', 'admin-pag', 'Admin PAG deep-link')
 assert(catalogSrc.includes("previewMode: 'limited'") && catalogSrc.includes('previewPath: null'), 'BUG', 'admin-spa-limited', 'Admin SPA views limited without fake paths')
 
-assert(liveSrc.includes('Nenhum bypass de autenticação'), 'BUG', 'no-auth-bypass-copy', 'Auth bypass disclaimer present')
+assert(
+  liveSrc.includes('Esta página requer autenticação para prévia completa') ||
+    liveSrc.includes('requer autenticação'),
+  'BUG',
+  'no-auth-bypass-copy',
+  'Auth required disclaimer present (no fake bypass)',
+)
 assert(!liveSrc.includes('Bearer ') && !/fake.?token|bypassAuth|skipAuth/i.test(liveSrc), 'BLOQUEIO', 'no-token-injection', 'No token/bypass in live preview')
 assert(studioSrc.includes('Studio Whitelabel') && studioSrc.includes('Ambiente → Página'), 'BUG', 'studio-nav-copy', 'Studio nav copy present')
+assert(
+  studioSrc.includes('Salvo (ao vivo)') &&
+    studioSrc.includes('Prévia real de rascunho ainda não disponível'),
+  'BUG',
+  'studio-draft-honesty',
+  'Draft toggle disabled; preview labeled saved/live only',
+)
 assert(studioSrc.includes('BrandLogoEditor') && studioSrc.includes('email_branding.config'), 'BUG', 'studio-brand-logo-editor', 'Marca global wires BrandLogoEditor')
 const brandLogoSrc = readFileSync(
   join(ROOT, 'src/features/whitelabel-settings/BrandLogoEditor.tsx'),

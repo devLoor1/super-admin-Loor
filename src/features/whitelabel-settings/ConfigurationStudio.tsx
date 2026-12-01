@@ -348,7 +348,8 @@ function PlatformStudio({
   )
   const guard = useUnsavedChangesGuard(state.dirty || state.busy, () => setState({ dirty: false, busy: false }))
   const [viewport, setViewport] = useState<PreviewViewport>('desktop')
-  const [previewMode, setPreviewMode] = useState<'draft' | 'saved'>('saved')
+  /** Live iframe is always the saved frontend — draft mode is intentionally unavailable. */
+  const previewMode = 'saved' as const
   const [refreshSignal, setRefreshSignal] = useState(0)
   const reloadAndRefreshPreview = useCallback(() => {
     onReload()
@@ -446,11 +447,16 @@ function PlatformStudio({
             {state.dirty ? 'Alterações não salvas' : 'Salvo'}
           </span>
           <div className={s.previewMode} role="group" aria-label="Modo da prévia">
-            <button type="button" aria-pressed={previewMode === 'draft'} onClick={() => setPreviewMode('draft')}>
+            <button
+              type="button"
+              aria-pressed={false}
+              disabled
+              title="Prévia real de rascunho ainda não disponível — o iframe mostra só o front gravado."
+            >
               Rascunho
             </button>
-            <button type="button" aria-pressed={previewMode === 'saved'} onClick={() => setPreviewMode('saved')}>
-              Salvo
+            <button type="button" aria-pressed>
+              Salvo (ao vivo)
             </button>
           </div>
           <OutlineButton type="button" onClick={() => setRefreshSignal((n) => n + 1)}>

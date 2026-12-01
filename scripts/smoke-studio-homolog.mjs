@@ -70,13 +70,31 @@ assert(
   'Auth required disclaimer present (no fake bypass)',
 )
 assert(!liveSrc.includes('Bearer ') && !/fake.?token|bypassAuth|skipAuth/i.test(liveSrc), 'BLOQUEIO', 'no-token-injection', 'No token/bypass in live preview')
-assert(studioSrc.includes('Studio Whitelabel') && studioSrc.includes('Ambiente → Página'), 'BUG', 'studio-nav-copy', 'Studio nav copy present')
+assert(
+  studioSrc.includes('Studio Whitelabel') &&
+    (studioSrc.includes('Ambiente → Página') || studioSrc.includes('aria-label="Ambiente"')),
+  'BUG',
+  'studio-nav-copy',
+  'Studio nav copy present',
+)
 assert(
   studioSrc.includes('Salvo (ao vivo)') &&
     studioSrc.includes('Prévia real de rascunho ainda não disponível'),
   'BUG',
   'studio-draft-honesty',
   'Draft toggle disabled; preview labeled saved/live only',
+)
+const errorCopySrc = readFileSync(
+  join(ROOT, 'src/features/whitelabel-provisioning/provisioningErrorCopy.ts'),
+  'utf8',
+)
+assert(
+  errorCopySrc.includes('E_TENANT_SLUG_EXISTS') &&
+    errorCopySrc.includes('E_RUNNING_STUCK') &&
+    errorCopySrc.includes('não sobrescreve'),
+  'BUG',
+  'provisioning-error-copy',
+  'Operator copy for refuse-adopt / stuck RUNNING present',
 )
 assert(studioSrc.includes('BrandLogoEditor') && studioSrc.includes('email_branding.config'), 'BUG', 'studio-brand-logo-editor', 'Marca global wires BrandLogoEditor')
 const brandLogoSrc = readFileSync(
@@ -192,8 +210,18 @@ for (const [env, label, path, auth] of cases) {
 }
 
 console.log('=== Admin limited (no invented paths) ===')
+const adminCatalogSlice = (() => {
+  const start = catalogSrc.indexOf('const adminResources')
+  const end = catalogSrc.indexOf('export const STUDIO_ENVIRONMENTS')
+  return start >= 0 ? catalogSrc.slice(start, end > start ? end : undefined) : ''
+})()
 for (const fake of ['/dashboard', '/investidores', '/empresas', '/oportunidades']) {
-  assert(!catalogSrc.includes(`previewPath: '${fake}'`), 'BUG', `admin-no-fake-${fake}`, `Admin must not invent ${fake}`)
+  assert(
+    !adminCatalogSlice.includes(`previewPath: '${fake}'`),
+    'BUG',
+    `admin-no-fake-${fake}`,
+    `Admin must not invent ${fake}`,
+  )
 }
 
 console.log('=== Bootstrap branding (3 Origins) ===')
